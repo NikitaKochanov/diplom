@@ -1,0 +1,279 @@
+{% extends 'client_portal/base_cabinet.html' %}
+{% load static %}
+
+{% block title %}Мой календарь{% endblock %}
+{% block page_title %}Календарь событий{% endblock %}
+
+{% block extra_css %}
+<style>
+    .calendar-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 30px;
+        color: white;
+        margin-bottom: 30px;
+    }
+    
+    .calendar-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+    
+    .stat-card {
+        background: white;
+        border-radius: 12px;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+    }
+    
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.2);
+    }
+    
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #667eea;
+        margin-bottom: 5px;
+    }
+    
+    .events-list {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    }
+    
+    .event-item {
+        display: flex;
+        align-items: center;
+        padding: 20px;
+        border-bottom: 1px solid #ecf0f1;
+        transition: all 0.3s;
+    }
+    
+    .event-item:hover {
+        background: #f8f9fa;
+        transform: translateX(5px);
+    }
+    
+    .event-date {
+        width: 80px;
+        height: 80px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 15px;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-right: 20px;
+    }
+    
+    .event-day {
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+    
+    .event-month {
+        font-size: 1rem;
+        text-transform: uppercase;
+    }
+    
+    .event-info {
+        flex: 1;
+    }
+    
+    .event-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 5px;
+    }
+    
+    .event-type {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 15px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        margin-bottom: 5px;
+    }
+    
+    .event-type.meeting { background: #d4edda; color: #155724; }
+    .event-type.court { background: #f8d7da; color: #721c24; }
+    .event-type.consultation { background: #fff3cd; color: #856404; }
+    
+    .event-details {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+    
+    .event-details i {
+        margin-right: 5px;
+        width: 16px;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    }
+    
+    .empty-state i {
+        font-size: 5rem;
+        color: #e0e0e0;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Заголовок -->
+<div class="calendar-header">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <h2 class="mb-2"><i class="fas fa-calendar-alt me-3"></i>Календарь событий</h2>
+            <p class="mb-0 opacity-75">Все ваши встречи и мероприятия</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#newEventModal">
+                <i class="fas fa-plus-circle me-2"></i>Создать событие
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="calendar-stats">
+    <div class="stat-card">
+        <div class="stat-number">{{ appointments.count|default:"0" }}</div>
+        <div class="stat-label">Всего событий</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ upcoming_count|default:"0" }}</div>
+        <div class="stat-label">Предстоящие</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ past_count|default:"0" }}</div>
+        <div class="stat-label">Прошедшие</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-number">{{ today_count|default:"0" }}</div>
+        <div class="stat-label">На сегодня</div>
+    </div>
+</div>
+
+<!-- Список событий -->
+<div class="events-list">
+    <div class="p-3 bg-light border-bottom">
+        <h5 class="mb-0"><i class="fas fa-list me-2 text-primary"></i>Все события</h5>
+    </div>
+    
+    {% if appointments %}
+        {% for appointment in appointments %}
+            <div class="event-item">
+                <div class="event-date">
+                    <span class="event-day">{{ appointment.start_time|date:"d" }}</span>
+                    <span class="event-month">{{ appointment.start_time|date:"M" }}</span>
+                </div>
+                <div class="event-info">
+                    <div class="d-flex align-items-center mb-2">
+                        <span class="event-type 
+                            {% if appointment.appointment_type == 'meeting' %}meeting
+                            {% elif appointment.appointment_type == 'court_session' %}court
+                            {% else %}consultation{% endif %} me-3">
+                            {{ appointment.get_appointment_type_display }}
+                        </span>
+                        <span class="badge bg-{% if appointment.status == 'completed' %}success
+                            {% elif appointment.status == 'cancelled' %}danger
+                            {% else %}warning{% endif %}">
+                            {{ appointment.get_status_display }}
+                        </span>
+                    </div>
+                    <div class="event-title">{{ appointment.title }}</div>
+                    <div class="event-details">
+                        <i class="fas fa-clock"></i> {{ appointment.start_time|date:"H:i" }} - {{ appointment.end_time|date:"H:i" }}
+                        {% if appointment.location %}
+                            <i class="fas fa-map-marker-alt ms-3"></i> {{ appointment.location }}
+                        {% endif %}
+                        {% if appointment.case %}
+                            <i class="fas fa-folder ms-3"></i> Дело: {{ appointment.case.title|truncatechars:30 }}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i class="fas fa-calendar-alt"></i>
+            <h3>Нет событий</h3>
+            <p class="text-muted mb-4">У вас пока нет запланированных встреч</p>
+            <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#newEventModal">
+                <i class="fas fa-plus-circle me-2"></i>Создать первое событие
+            </button>
+        </div>
+    {% endif %}
+</div>
+
+<!-- Модальное окно создания события -->
+<div class="modal fade" id="newEventModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-plus-circle me-2"></i>Создать событие
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <form method="post" action="{% url 'create_event' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Название события</label>
+                        <input type="text" class="form-control" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Тип события</label>
+                        <select class="form-select" name="event_type">
+                            <option value="meeting">Встреча</option>
+                            <option value="court_session">Судебное заседание</option>
+                            <option value="consultation">Консультация</option>
+                        </select>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Дата и время начала</label>
+                            <input type="datetime-local" class="form-control" name="start_time" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Дата и время окончания</label>
+                            <input type="datetime-local" class="form-control" name="end_time" required>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Место проведения</label>
+                        <input type="text" class="form-control" name="location">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Описание</label>
+                        <textarea class="form-control" name="description" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                <button type="submit" class="btn btn-primary">Создать событие</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

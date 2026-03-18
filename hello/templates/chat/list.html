@@ -1,0 +1,106 @@
+{% extends 'base.html' %}  <!-- ИЗМЕНЕНО: убрали hello/ -->
+
+{% block title %}Чаты с клиентами{% endblock %}
+{% block page_title %}Чаты с клиентами{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Заголовок и статистика -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h4>Список активных чатов</h4>
+            <p class="text-muted">Всего дел с сообщениями: {{ cases|length }}</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="stat-card d-inline-block p-3">
+                <div class="d-flex align-items-center">
+                    <div class="stat-icon bg-primary text-white me-3">
+                        <i class="fas fa-envelope"></i>
+                    </div>
+                    <div>
+                        <div class="stat-value">{{ total_unread }}</div>
+                        <div class="stat-label">Непрочитанных</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Список чатов -->
+    <div class="table-container">
+        <div class="table-header">
+            <div class="table-title">
+                <i class="fas fa-comments me-2"></i>Активные чаты
+            </div>
+            <div>
+                <input type="text" class="form-control" placeholder="Поиск по делам..." id="searchInput" style="width: 300px;">
+            </div>
+        </div>
+
+        {% if cases %}
+            <div class="list-group" id="chatList">
+                {% for case in cases %}
+                    <a href="{% url 'chat_detail' case.id %}" class="list-group-item list-group-item-action p-4">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="d-flex align-items-center">
+                                <div class="position-relative me-3">
+                                    {% if case.unread_count > 0 %}
+                                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
+                                            {{ case.unread_count }}
+                                        </span>
+                                    {% endif %}
+                                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center"
+                                         style="width: 50px; height: 50px;">
+                                        <i class="fas fa-folder-open"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <h5 class="mb-1">{{ case.title }}</h5>
+                                    <p class="mb-1 text-muted">
+                                        <i class="fas fa-user me-1"></i>{{ case.client.first_name }} {{ case.client.last_name }}
+                                    </p>
+                                    <small class="text-muted">
+                                        <i class="fas fa-hashtag me-1"></i>№{{ case.case_number|default:"без номера" }}
+                                    </small>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="badge bg-{% if case.status == 'in_progress' %}warning{% elif case.status == 'completed' %}success{% else %}secondary{% endif %} mb-2">
+                                    {{ case.get_status_display }}
+                                </span>
+                                <br>
+                                <small class="text-muted">
+                                    <i class="fas fa-clock me-1"></i>{{ case.last_message_time|date:"d.m.Y H:i" }}
+                                </small>
+                            </div>
+                        </div>
+                    </a>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-comments fa-4x text-muted mb-3"></i>
+                <h5>Нет активных чатов</h5>
+                <p class="text-muted">Сообщения от клиентов появятся здесь</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        // Поиск по чатам
+        $('#searchInput').on('keyup', function() {
+            var value = $(this).val().toLowerCase();
+            $('#chatList .list-group-item').filter(function() {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+            });
+        });
+
+        // Обновление каждые 30 секунд
+        setInterval(function() {
+            location.reload();
+        }, 30000);
+    });
+</script>
+{% endblock %}

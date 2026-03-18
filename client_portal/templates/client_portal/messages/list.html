@@ -1,0 +1,655 @@
+{% extends 'client_portal/base_cabinet.html' %}
+{% load static %}
+
+{% block title %}Сообщения{% endblock %}
+{% block page_title %}Чат с юристами{% endblock %}
+
+{% block extra_css %}
+<style>
+    .chat-container {
+        background: white;
+        border-radius: 20px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        height: calc(100vh - 200px);
+        display: flex;
+    }
+
+    .chat-sidebar {
+        width: 320px;
+        border-right: 1px solid #ecf0f1;
+        display: flex;
+        flex-direction: column;
+        background: #f8fafc;
+    }
+
+    .chat-sidebar-header {
+        padding: 20px;
+        border-bottom: 1px solid #ecf0f1;
+        background: white;
+    }
+
+    .chat-search {
+        padding: 15px;
+        background: white;
+    }
+
+    .chat-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 15px;
+    }
+
+    .chat-item {
+        display: flex;
+        align-items: center;
+        padding: 15px;
+        border-radius: 12px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: all 0.3s;
+        background: white;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.02);
+    }
+
+    .chat-item:hover {
+        background: linear-gradient(135deg, #667eea10 0%, #764ba210 100%);
+        transform: translateX(5px);
+    }
+
+    .chat-item.active {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .chat-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-right: 12px;
+        flex-shrink: 0;
+    }
+
+    .chat-info {
+        flex: 1;
+        overflow: hidden;
+    }
+
+    .chat-name {
+        font-weight: 600;
+        margin-bottom: 3px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .chat-item.active .chat-name {
+        color: white;
+    }
+
+    .chat-last-message {
+        font-size: 0.85rem;
+        color: #7f8c8d;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .chat-item.active .chat-last-message {
+        color: rgba(255,255,255,0.8);
+    }
+
+    .chat-meta {
+        text-align: right;
+        margin-left: 10px;
+    }
+
+    .chat-time {
+        font-size: 0.75rem;
+        color: #95a5a6;
+        margin-bottom: 5px;
+        white-space: nowrap;
+    }
+
+    .chat-item.active .chat-time {
+        color: rgba(255,255,255,0.8);
+    }
+
+    .unread-badge {
+        background: #e74c3c;
+        color: white;
+        font-size: 0.7rem;
+        padding: 2px 6px;
+        border-radius: 10px;
+        min-width: 20px;
+        text-align: center;
+    }
+
+    .chat-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        background: white;
+    }
+
+    .chat-main-header {
+        padding: 20px;
+        border-bottom: 1px solid #ecf0f1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .chat-user-info {
+        display: flex;
+        align-items: center;
+    }
+
+    .chat-user-avatar {
+        width: 50px;
+        height: 50px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        margin-right: 15px;
+    }
+
+    .chat-user-name {
+        font-weight: 600;
+        font-size: 1.1rem;
+        margin-bottom: 3px;
+    }
+
+    .chat-user-status {
+        font-size: 0.85rem;
+        color: #27ae60;
+    }
+
+    .chat-user-status i {
+        font-size: 0.6rem;
+        margin-right: 5px;
+    }
+
+    .chat-actions {
+        display: flex;
+        gap: 10px;
+    }
+
+    .chat-actions button {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: none;
+        background: #f8fafc;
+        color: #2c3e50;
+        transition: all 0.3s;
+    }
+
+    .chat-actions button:hover {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .messages-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 30px;
+        background: #f8fafc;
+    }
+
+    .message-wrapper {
+        display: flex;
+        margin-bottom: 20px;
+    }
+
+    .message-wrapper.sent {
+        justify-content: flex-end;
+    }
+
+    .message-bubble {
+        max-width: 60%;
+        padding: 12px 18px;
+        border-radius: 18px;
+        position: relative;
+        word-wrap: break-word;
+    }
+
+    .message-wrapper.sent .message-bubble {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-bottom-right-radius: 4px;
+    }
+
+    .message-wrapper.received .message-bubble {
+        background: white;
+        border: 1px solid #ecf0f1;
+        border-bottom-left-radius: 4px;
+    }
+
+    .message-sender {
+        font-size: 0.8rem;
+        font-weight: 600;
+        margin-bottom: 5px;
+        color: #7f8c8d;
+    }
+
+    .message-wrapper.sent .message-sender {
+        color: rgba(255,255,255,0.8);
+    }
+
+    .message-text {
+        margin-bottom: 5px;
+    }
+
+    .message-time {
+        font-size: 0.7rem;
+        text-align: right;
+        opacity: 0.7;
+    }
+
+    .message-file {
+        margin-top: 8px;
+        padding: 8px 12px;
+        background: rgba(0,0,0,0.05);
+        border-radius: 8px;
+        font-size: 0.85rem;
+    }
+
+    .message-wrapper.sent .message-file {
+        background: rgba(255,255,255,0.15);
+    }
+
+    .chat-input-container {
+        padding: 20px;
+        border-top: 1px solid #ecf0f1;
+    }
+
+    .chat-input-wrapper {
+        display: flex;
+        gap: 10px;
+        background: #f8fafc;
+        border-radius: 25px;
+        padding: 5px 5px 5px 20px;
+    }
+
+    .chat-input-wrapper textarea {
+        flex: 1;
+        border: none;
+        background: transparent;
+        padding: 10px 0;
+        resize: none;
+        max-height: 100px;
+    }
+
+    .chat-input-wrapper textarea:focus {
+        outline: none;
+    }
+
+    .chat-input-actions {
+        display: flex;
+        gap: 5px;
+        padding-right: 5px;
+    }
+
+    .chat-input-actions button {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: none;
+        background: white;
+        color: #667eea;
+        transition: all 0.3s;
+    }
+
+    .chat-input-actions button:hover {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .chat-input-actions button.send-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .empty-chat-state {
+        text-align: center;
+        padding: 60px 20px;
+    }
+
+    .empty-chat-state i {
+        font-size: 5rem;
+        color: #e0e0e0;
+        margin-bottom: 20px;
+    }
+
+    .empty-chat-state h3 {
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+
+    .date-divider {
+        text-align: center;
+        margin: 20px 0;
+        position: relative;
+    }
+
+    .date-divider::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: #ecf0f1;
+        z-index: 1;
+    }
+
+    .date-divider span {
+        background: #f8fafc;
+        padding: 0 15px;
+        color: #7f8c8d;
+        font-size: 0.85rem;
+        position: relative;
+        z-index: 2;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="chat-container">
+    <!-- Сайдбар с чатами -->
+    <div class="chat-sidebar">
+        <div class="chat-sidebar-header">
+            <h5 class="mb-0"><i class="fas fa-comments me-2 text-primary"></i>Сообщения</h5>
+        </div>
+        <div class="chat-search">
+            <div class="input-group">
+                <input type="text" class="form-control" placeholder="Поиск..." id="chatSearch">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+            </div>
+        </div>
+        <div class="chat-list" id="chatList">
+            {% if messages_by_case %}
+                {% for case, case_messages in messages_by_case.items %}
+                    {% with last_msg=case_messages|first %}
+                        <div class="chat-item" onclick="loadChat({{ case.id }})">
+                            <div class="chat-avatar">
+                                <i class="fas fa-folder"></i>
+                            </div>
+                            <div class="chat-info">
+                                <div class="chat-name">{{ case.title|truncatechars:20 }}</div>
+                                <div class="chat-last-message">
+                                    {% if last_msg.sender == request.user %}
+                                        <i class="fas fa-reply me-1"></i>
+                                    {% endif %}
+                                    {{ last_msg.message|truncatechars:30 }}
+                                </div>
+                            </div>
+                            <div class="chat-meta">
+                                <div class="chat-time">{{ last_msg.created_at|date:"H:i" }}</div>
+                                {% with unread=case_messages|dictsortreversed:"is_read" %}
+                                    {% if not last_msg.is_read and last_msg.sender != request.user %}
+                                        <span class="unread-badge">новое</span>
+                                    {% endif %}
+                                {% endwith %}
+                            </div>
+                        </div>
+                    {% endwith %}
+                {% endfor %}
+            {% else %}
+                <div class="text-center py-4">
+                    <i class="fas fa-comments fa-3x text-muted mb-3"></i>
+                    <p class="text-muted">Нет сообщений</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Основная область чата -->
+    <div class="chat-main">
+        <div class="chat-main-header">
+            <div class="chat-user-info">
+                <div class="chat-user-avatar">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <div>
+                    <div class="chat-user-name" id="currentChatName">Выберите чат</div>
+                    <div class="chat-user-status" id="currentChatStatus">
+                        <i class="fas fa-circle"></i> Начните общение
+                    </div>
+                </div>
+            </div>
+            <div class="chat-actions">
+                <button type="button" title="Поиск" id="searchInChat">
+                    <i class="fas fa-search"></i>
+                </button>
+                <button type="button" title="Еще" id="chatMenu">
+                    <i class="fas fa-ellipsis-v"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Сообщения -->
+        <div class="messages-container" id="messagesContainer">
+            <div class="empty-chat-state">
+                <i class="fas fa-comments"></i>
+                <h3>Выберите чат</h3>
+                <p class="text-muted">Нажмите на чат слева, чтобы просмотреть переписку</p>
+            </div>
+        </div>
+
+        <!-- Ввод сообщения -->
+        <div class="chat-input-container" id="chatInputContainer" style="display: none;">
+            <form id="messageForm">
+                {% csrf_token %}
+                <input type="hidden" id="currentCaseId">
+                <div class="chat-input-wrapper">
+                    <textarea placeholder="Введите сообщение..." id="messageText" rows="1"></textarea>
+                    <div class="chat-input-actions">
+                        <button type="button" id="attachFileBtn">
+                            <i class="fas fa-paperclip"></i>
+                        </button>
+                        <button type="submit" class="send-btn">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+                <input type="file" id="fileInput" style="display: none;">
+                <div id="filePreview" class="mt-2" style="display: none;"></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Меню чата -->
+<div class="dropdown-menu" id="chatMenuDropdown">
+    <a class="dropdown-item" href="#">
+        <i class="fas fa-check-double me-2"></i>Отметить как прочитанное
+    </a>
+    <a class="dropdown-item" href="#">
+        <i class="fas fa-print me-2"></i>Распечатать
+    </a>
+    <div class="dropdown-divider"></div>
+    <a class="dropdown-item text-danger" href="#">
+        <i class="fas fa-trash me-2"></i>Очистить историю
+    </a>
+</div>
+
+<script>
+    var currentChatId = null;
+
+    $(document).ready(function() {
+        // Поиск по чатам
+        $('#chatSearch').on('keyup', function() {
+            var value = $(this).val().toLowerCase();
+            $('.chat-item').filter(function() {
+                $(this).toggle($(this).text().toLowerCase().indexOf(value) > -1);
+            });
+        });
+
+        // Прикрепление файла
+        $('#attachFileBtn').click(function() {
+            $('#fileInput').click();
+        });
+
+        $('#fileInput').change(function() {
+            var file = this.files[0];
+            if (file) {
+                var preview = $('#filePreview');
+                preview.html(`
+                    <div class="message-file">
+                        <i class="fas fa-paperclip me-2"></i>
+                        ${file.name} (${(file.size/1024).toFixed(1)} KB)
+                        <button type="button" class="btn-close float-end" onclick="removeFile()"></button>
+                    </div>
+                `).show();
+            }
+        });
+
+        // Отправка сообщения
+        $('#messageForm').submit(function(e) {
+            e.preventDefault();
+            var message = $('#messageText').val().trim();
+            var file = $('#fileInput')[0].files[0];
+
+            if (!message && !file) return;
+
+            var formData = new FormData();
+            formData.append('case_id', currentChatId);
+            formData.append('message', message);
+            formData.append('csrfmiddlewaretoken', $('[name=csrfmiddlewaretoken]').val());
+
+            if (file) {
+                formData.append('file', file);
+            }
+
+            $.ajax({
+                url: '/api/messages/send/',
+                method: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(data) {
+                    if (data.success) {
+                        $('#messageText').val('');
+                        $('#fileInput').val('');
+                        $('#filePreview').empty().hide();
+                        loadChat(currentChatId);
+                    }
+                }
+            });
+        });
+    });
+
+    function removeFile() {
+        $('#fileInput').val('');
+        $('#filePreview').empty().hide();
+    }
+
+    function loadChat(caseId) {
+        currentChatId = caseId;
+
+        // Подсветка активного чата
+        $('.chat-item').removeClass('active');
+        $(`.chat-item:has([onclick="loadChat(${caseId})"])`).addClass('active');
+
+        // Обновляем заголовок
+        var caseName = $(`.chat-item.active .chat-name`).text();
+        $('#currentChatName').text(caseName);
+        $('#currentChatStatus').html('<i class="fas fa-circle text-success"></i> Юрист онлайн');
+
+        // Показываем поле ввода
+        $('#chatInputContainer').show();
+
+        // Загружаем сообщения
+        $.ajax({
+            url: '/api/case/' + caseId + '/messages/',
+            method: 'GET',
+            success: function(data) {
+                var container = $('#messagesContainer');
+                container.empty();
+
+                if (data.messages && data.messages.length > 0) {
+                    var lastDate = null;
+
+                    data.messages.forEach(function(msg) {
+                        var msgDate = new Date(msg.created_at).toLocaleDateString('ru-RU');
+
+                        // Добавляем разделитель даты
+                        if (msgDate !== lastDate) {
+                            container.append(`
+                                <div class="date-divider">
+                                    <span>${msgDate}</span>
+                                </div>
+                            `);
+                            lastDate = msgDate;
+                        }
+
+                        var messageClass = msg.sender.id === {{ request.user.id }} ? 'sent' : 'received';
+                        var time = new Date(msg.created_at).toLocaleTimeString('ru-RU', {hour: '2-digit', minute:'2-digit'});
+
+                        var messageHtml = `
+                            <div class="message-wrapper ${messageClass}" data-message-id="${msg.id}">
+                                <div class="message-bubble">
+                                    ${messageClass === 'received' ? '<div class="message-sender">' + msg.sender.name + '</div>' : ''}
+                                    <div class="message-text">${msg.message}</div>
+                        `;
+
+                        if (msg.file) {
+                            messageHtml += `
+                                <div class="message-file">
+                                    <i class="fas fa-paperclip me-2"></i>
+                                    <a href="${msg.file}" target="_blank" class="${messageClass === 'sent' ? 'text-white' : ''}">
+                                        Прикрепленный файл
+                                    </a>
+                                </div>
+                            `;
+                        }
+
+                        messageHtml += `
+                                    <div class="message-time">${time}</div>
+                                </div>
+                            </div>
+                        `;
+
+                        container.append(messageHtml);
+                    });
+
+                    // Прокрутка вниз
+                    container.scrollTop(container[0].scrollHeight);
+
+                    // Отмечаем сообщения как прочитанные
+                    $.post('/api/case/' + caseId + '/mark-read/', {
+                        csrfmiddlewaretoken: '{{ csrf_token }}'
+                    });
+                } else {
+                    container.html(`
+                        <div class="empty-chat-state">
+                            <i class="fas fa-comments"></i>
+                            <h3>Нет сообщений</h3>
+                            <p class="text-muted">Напишите первое сообщение</p>
+                        </div>
+                    `);
+                }
+            }
+        });
+    }
+
+    // Автообновление
+    setInterval(function() {
+        if (currentChatId) {
+            loadChat(currentChatId);
+        }
+    }, 5000);
+</script>
+{% endblock %}

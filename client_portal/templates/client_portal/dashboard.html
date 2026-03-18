@@ -1,0 +1,409 @@
+{% extends 'client_portal/base_cabinet.html' %}
+{% load static %}
+
+{% block title %}Главная панель{% endblock %}
+{% block page_title %}Главная{% endblock %}
+
+{% block extra_css %}
+<style>
+    .welcome-card {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 30px;
+        color: white;
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .welcome-card::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: rotate 20s linear infinite;
+    }
+
+    .welcome-card h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 10px;
+    }
+
+    .quick-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .stat-box {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stat-box:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 15px 30px rgba(102, 126, 234, 0.2);
+    }
+
+    .stat-box::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 4px;
+        height: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    }
+
+    .stat-icon {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 1.8rem;
+        margin-bottom: 15px;
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2c3e50;
+        margin-bottom: 5px;
+    }
+
+    .stat-label {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+
+    .section-title {
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+    }
+
+    .section-title i {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+    }
+
+    .case-card {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 15px;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+        cursor: pointer;
+        border-left: 4px solid #667eea;
+    }
+
+    .case-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 10px 25px rgba(102, 126, 234, 0.15);
+    }
+
+    .case-card .case-number {
+        font-size: 0.85rem;
+        color: #95a5a6;
+        margin-bottom: 5px;
+    }
+
+    .case-card .case-title {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 10px;
+    }
+
+    .case-card .case-status {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+        font-weight: 500;
+    }
+
+    .status-new { background: #d4edda; color: #155724; }
+    .status-progress { background: #fff3cd; color: #856404; }
+    .status-court { background: #f8d7da; color: #721c24; }
+    .status-completed { background: #cce5ff; color: #004085; }
+
+    .document-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+
+    .document-mini-card {
+        background: white;
+        border-radius: 10px;
+        padding: 15px;
+        text-align: center;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+
+    .document-mini-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.2);
+    }
+
+    .document-mini-icon {
+        font-size: 2rem;
+        margin-bottom: 10px;
+    }
+
+    .document-mini-title {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #2c3e50;
+    }
+
+    .event-item {
+        display: flex;
+        align-items: center;
+        padding: 15px;
+        background: white;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+    }
+
+    .event-item:hover {
+        transform: translateX(5px);
+        background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+    }
+
+    .event-date {
+        width: 60px;
+        height: 60px;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 12px;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        margin-right: 15px;
+    }
+
+    .event-date .day {
+        font-size: 1.5rem;
+        font-weight: 700;
+        line-height: 1;
+    }
+
+    .event-date .month {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+    }
+
+    .event-info {
+        flex: 1;
+    }
+
+    .event-title {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 3px;
+    }
+
+    .event-desc {
+        font-size: 0.85rem;
+        color: #7f8c8d;
+    }
+
+    .view-all-btn {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+    .view-all-btn:hover {
+        transform: translateX(5px);
+        color: #764ba2;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Приветствие -->
+<div class="welcome-card">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <h1>Добрый день, {{ user.first_name|default:user.username }}!</h1>
+            <p class="lead mb-0 opacity-75">Рады видеть вас в личном кабинете. Вот краткая сводка по вашим делам.</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <i class="fas fa-smile-wink fa-5x opacity-50"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Быстрая статистика -->
+<div class="quick-stats">
+    <div class="stat-box">
+        <div class="stat-icon"><i class="fas fa-folder-open"></i></div>
+        <div class="stat-value">{{ total_cases|default:"0" }}</div>
+        <div class="stat-label">Всего дел</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-icon"><i class="fas fa-play-circle"></i></div>
+        <div class="stat-value">{{ active_cases_count|default:"0" }}</div>
+        <div class="stat-label">Активных дел</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-icon"><i class="fas fa-file-alt"></i></div>
+        <div class="stat-value">{{ documents_count|default:"0" }}</div>
+        <div class="stat-label">Документов</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-icon"><i class="fas fa-envelope"></i></div>
+        <div class="stat-value">{{ unread_messages_count|default:"0" }}</div>
+        <div class="stat-label">Новых сообщений</div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Активные дела -->
+    <div class="col-lg-6 mb-4">
+        <div class="section-title">
+            <i class="fas fa-folder-open"></i>
+            <span>Активные дела</span>
+            <a href="{% url 'client_cases' %}" class="view-all-btn ms-auto">
+                Все дела <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+
+        {% if active_cases %}
+            {% for case in active_cases|slice:":5" %}
+                <div class="case-card" onclick="location.href='{% url 'client_case_detail' case.id %}'">
+                    <div class="case-number">№ {{ case.case_number|default:"без номера" }}</div>
+                    <div class="case-title">{{ case.title|truncatechars:50 }}</div>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="case-status status-{{ case.status }}">
+                            {{ case.get_status_display }}
+                        </span>
+                        <small class="text-muted">
+                            <i class="far fa-calendar me-1"></i>{{ case.created_at|date:"d.m.Y" }}
+                        </small>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center py-5 bg-white rounded-3">
+                <i class="fas fa-folder-open fa-3x text-muted mb-3"></i>
+                <p class="text-muted">У вас пока нет активных дел</p>
+                <a href="{% url 'consultation' %}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-calendar-check me-2"></i>Записаться на консультацию
+                </a>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- Предстоящие события -->
+
+
+        {% if upcoming_events %}
+            {% for event in upcoming_events|slice:":5" %}
+                <div class="event-item">
+                    <div class="event-date">
+                        <span class="day">{{ event.start_time|date:"d" }}</span>
+                        <span class="month">{{ event.start_time|date:"M" }}</span>
+                    </div>
+                    <div class="event-info">
+                        <div class="event-title">{{ event.title }}</div>
+                        <div class="event-desc">
+                            <i class="fas fa-clock me-1"></i>{{ event.start_time|date:"H:i" }} - {{ event.end_time|date:"H:i" }}
+                            {% if event.location %}
+                                <i class="fas fa-map-marker-alt ms-3 me-1"></i>{{ event.location }}
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="text-center py-5 bg-white rounded-3">
+                <i class="fas fa-calendar-alt fa-3x text-muted mb-3"></i>
+                <p class="text-muted">Нет предстоящих событий</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Последние документы -->
+<div class="row">
+    <div class="col-12">
+        <div class="section-title">
+            <i class="fas fa-file-alt"></i>
+            <span>Последние документы</span>
+            <a href="{% url 'client_documents' %}" class="view-all-btn ms-auto">
+                Все документы <i class="fas fa-arrow-right ms-2"></i>
+            </a>
+        </div>
+
+        {% if recent_documents %}
+            <div class="document-grid">
+                {% for doc in recent_documents|slice:":6" %}
+                    <div class="document-mini-card" onclick="window.open('{{ doc.file.url }}', '_blank')">
+                        <div class="document-mini-icon
+                            {% if doc.file.url|lower|slice:'-4:' == '.pdf' %}text-danger
+                            {% elif doc.file.url|lower|slice:'-4:' == '.doc' or doc.file.url|lower|slice:'-5:' == '.docx' %}text-primary
+                            {% elif doc.file.url|lower|slice:'-4:' == '.xls' or doc.file.url|lower|slice:'-5:' == '.xlsx' %}text-success
+                            {% else %}text-secondary{% endif %}">
+                            {% if doc.file.url|lower|slice:'-4:' == '.pdf' %}
+                                <i class="fas fa-file-pdf"></i>
+                            {% elif doc.file.url|lower|slice:'-4:' == '.doc' or doc.file.url|lower|slice:'-5:' == '.docx' %}
+                                <i class="fas fa-file-word"></i>
+                            {% elif doc.file.url|lower|slice:'-4:' == '.xls' or doc.file.url|lower|slice:'-5:' == '.xlsx' %}
+                                <i class="fas fa-file-excel"></i>
+                            {% else %}
+                                <i class="fas fa-file-alt"></i>
+                            {% endif %}
+                        </div>
+                        <div class="document-mini-title">{{ doc.title|truncatechars:15 }}</div>
+                        <small class="text-muted">{{ doc.created_at|date:"d.m.Y" }}</small>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="text-center py-5 bg-white rounded-3">
+                <i class="fas fa-file-alt fa-3x text-muted mb-3"></i>
+                <p class="text-muted">У вас пока нет документов</p>
+                <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                    <i class="fas fa-upload me-2"></i>Загрузить документ
+                </button>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

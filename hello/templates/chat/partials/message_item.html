@@ -1,0 +1,32 @@
+{% for message in messages %}
+    <div class="d-flex {% if message.sender == request.user %}justify-content-end{% endif %} mb-3" data-message-id="{{ message.id }}">
+        <div class="message-bubble {% if message.sender == request.user %}message-sent{% else %}message-received{% endif %}">
+            {% if message.sender != request.user %}
+                <strong class="d-block mb-1">{{ message.sender.get_full_name|default:message.sender.username }}</strong>
+            {% endif %}
+
+            <p class="mb-1">{{ message.message }}</p>
+
+            {% if message.file %}
+                <div class="mt-2">
+                    <a href="{{ message.file.url }}" target="_blank" class="btn btn-sm {% if message.sender == request.user %}btn-light{% else %}btn-outline-primary{% endif %}">
+                        <i class="fas fa-paperclip me-1"></i>Скачать файл
+                    </a>
+                </div>
+            {% endif %}
+
+            <div class="message-info">
+                {{ message.created_at|date:"H:i" }}
+                {% if not message.is_read and message.sender != request.user %}
+                    <span class="badge bg-danger ms-2">Новое</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% empty %}
+    <div class="text-center py-5">
+        <i class="fas fa-comments fa-4x text-muted mb-3"></i>
+        <h5>Нет сообщений</h5>
+        <p class="text-muted">Напишите первое сообщение</p>
+    </div>
+{% endfor %}

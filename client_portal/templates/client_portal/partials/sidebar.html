@@ -1,0 +1,113 @@
+<div class="sidebar-header">
+    <div class="avatar" onclick="location.href='{% url 'client_profile' %}'">
+        {% if user.client_profile.avatar %}
+            <img src="{{ user.client_profile.avatar.url }}" alt="{{ user.get_full_name }}">
+        {% else %}
+            <img src="https://ui-avatars.com/api/?name={{ user.first_name }}+{{ user.last_name }}&size=100&background=3b82f6&color=fff" alt="Avatar">
+        {% endif %}
+    </div>
+    <h5>{{ user.get_full_name|default:user.username }}</h5>
+    <p>Клиент</p>
+</div>
+
+<div class="sidebar-menu mt-3">
+    <ul class="nav flex-column">
+        <li class="nav-item">
+            <a class="nav-link {% if request.resolver_match.url_name == 'client_dashboard' %}active{% endif %}"
+               href="{% url 'client_dashboard' %}">
+                <i class="fas fa-tachometer-alt"></i>
+                <span>Главная</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if 'cases' in request.path %}active{% endif %}"
+               href="{% url 'client_cases' %}">
+                <i class="fas fa-folder-open"></i>
+                <span>Мои дела</span>
+                {% if active_cases_count %}
+                    <span class="badge bg-primary rounded-pill ms-auto">{{ active_cases_count }}</span>
+                {% endif %}
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if 'documents' in request.path %}active{% endif %}"
+               href="{% url 'client_documents' %}">
+                <i class="fas fa-file-alt"></i>
+                <span>Документы</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if 'invoices' in request.path %}active{% endif %}"
+               href="{% url 'client_invoices' %}">
+                <i class="fas fa-file-invoice"></i>
+                <span>Счета</span>
+                {% if unpaid_invoices_count %}
+                    <span class="badge bg-warning rounded-pill ms-auto">{{ unpaid_invoices_count }}</span>
+                {% endif %}
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {% if 'messages' in request.path %}active{% endif %}"
+               href="{% url 'client_messages' %}">
+                <i class="fas fa-comments"></i>
+                <span>Сообщения</span>
+                {% if unread_messages_count %}
+                    <span class="badge bg-danger rounded-pill ms-auto">{{ unread_messages_count }}</span>
+                {% endif %}
+            </a>
+        </li>
+
+        <li class="nav-item mt-4 pt-3 border-top border-secondary">
+            <a class="nav-link {% if 'profile' in request.path %}active{% endif %}"
+               href="{% url 'client_profile' %}">
+                <i class="fas fa-user-cog"></i>
+                <span>Настройки</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link" href="{% url 'home' %}">
+                <i class="fas fa-globe"></i>
+                <span>На сайт</span>
+            </a>
+        </li>
+    </ul>
+</div>
+
+<style>
+    .sidebar-menu .nav-link {
+        color: rgba(255,255,255,0.7);
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        transition: all 0.3s;
+        border-left: 3px solid transparent;
+    }
+
+    .sidebar-menu .nav-link:hover {
+        color: #fff;
+        background: rgba(255,255,255,0.1);
+        border-left-color: var(--primary);
+    }
+
+    .sidebar-menu .nav-link.active {
+        color: #fff;
+        background: rgba(59,130,246,0.2);
+        border-left-color: var(--primary);
+    }
+
+    .sidebar-menu .nav-link i {
+        width: 24px;
+        font-size: 1.2rem;
+        margin-right: 10px;
+    }
+
+    .sidebar-menu .badge {
+        font-size: 0.7rem;
+        padding: 3px 8px;
+    }
+</style>

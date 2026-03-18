@@ -1,0 +1,135 @@
+<div class="modal fade" id="startChatModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-comment-plus me-2"></i>Новый чат с клиентом
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                {% if clients %}
+                    <form id="startChatForm" method="post" action="{% url 'start_chat_modal' %}" enctype="multipart/form-data">
+                        {% csrf_token %}
+
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Клиент</label>
+                                <select class="form-select" id="clientSelect" name="client" required>
+                                  <option value="">-- Выберите клиента --</option>
+                                  {% for client in clients %}
+                                      <option value="{{ client.id }}">
+                                          {{ client.last_name }} {{ client.first_name }}
+                                          {% if client.phone %} - {{ client.phone }}{% endif %}
+                                      </option>
+                                  {% endfor %}
+                              </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Дело</label>
+                                <select class="form-select" id="caseSelect" name="case" required>
+                                    <option value="">-- Сначала выберите клиента --</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Сообщение</label>
+                            <textarea class="form-control" name="message" rows="4"
+                                      placeholder="Введите ваше сообщение..." required></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Прикрепить файл (необязательно)</label>
+                            <input type="file" class="form-control" name="file"
+                                   accept=".pdf,.doc,.docx,.jpg,.jpeg,.png">
+                            <small class="text-muted">Максимальный размер: 10 МБ</small>
+                        </div>
+                    </form>
+                {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        В базе данных нет клиентов. Сначала создайте клиентов в админке.
+                    </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times me-2"></i>Отмена
+                </button>
+                {% if clients %}
+                    <button type="submit" form="startChatForm" class="btn btn-primary">
+                        <i class="fas fa-paper-plane me-2"></i>Отправить сообщение
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        // Загружаем дела при выборе клиента
+        $('#clientSelect').change(function() {
+            var clientId = $(this).val();
+            var caseSelect = $('#caseSelect');
+
+            if (clientId) {
+                caseSelect.html('<option value="">Загрузка...</option>');
+
+                // Загружаем дела клиента через API
+                $.get('/api/clients/' + clientId + '/cases/', function(data) {
+                    caseSelect.html('<option value="">-- Выберите дело --</option>');
+                    if (data.cases && data.cases.length > 0) {
+                        data.cases.forEach(function(c) {
+                            caseSelect.append('<option value="' + c.id + '">' + c.title + ' (' + (c.case_number || 'без номера') + ')</option>');
+                        });
+                    } else {
+                        caseSelect.append('<option value="" disabled>Нет дел у клиента</option>');
+                    }
+                }).fail(function() {
+                    caseSelect.html('<option value="">-- Ошибка загрузки --</option>');
+                });
+            } else {
+                caseSelect.html('<option value="">-- Сначала выберите клиента --</option>');
+            }
+        });
+
+        // Предпросмотр файла
+        $('input[name="file"]').change(function() {
+            var fileName = $(this).val().split('\\').pop();
+            if (fileName) {
+                // Удаляем предыдущее уведомление
+                $(this).nextAll('.file-info').remove();
+
+                // Добавляем информацию о файле
+                $(this).after('<div class="file-info alert alert-success mt-2 py-2"><i class="fas fa-check-circle me-2"></i>Выбран файл: ' + fileName + '</div>');
+            }
+        });
+
+        // Валидация формы
+        $('#startChatForm').submit(function(e) {
+            var client = $('#clientSelect').val();
+            var case_val = $('#caseSelect').val();
+            var message = $('textarea[name="message"]').val().trim();
+
+            if (!client) {
+                e.preventDefault();
+                alert('Выберите клиента');
+                return false;
+            }
+
+            if (!case_val) {
+                e.preventDefault();
+                alert('Выберите дело');
+                return false;
+            }
+
+            if (!message) {
+                e.preventDefault();
+                alert('Введите сообщение');
+                return false;
+            }
+        });
+    });
+</script>

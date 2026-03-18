@@ -1,0 +1,597 @@
+{% extends 'client_portal/base_cabinet.html' %}
+{% load static %}
+
+{% block title %}Мой профиль{% endblock %}
+{% block page_title %}Настройки профиля{% endblock %}
+
+{% block extra_css %}
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 40px;
+        color: white;
+        margin-bottom: 30px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .profile-header::before {
+        content: '';
+        position: absolute;
+        top: -50%;
+        right: -50%;
+        width: 200%;
+        height: 200%;
+        background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        animation: rotate 20s linear infinite;
+    }
+
+    @keyframes rotate {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    .profile-avatar-wrapper {
+        position: relative;
+        display: inline-block;
+    }
+
+    .profile-avatar {
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        border: 4px solid white;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        object-fit: cover;
+        transition: all 0.3s;
+    }
+
+    .profile-avatar:hover {
+        transform: scale(1.05);
+    }
+
+    .avatar-upload-btn {
+        position: absolute;
+        bottom: 10px;
+        right: 10px;
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: white;
+        border: none;
+        color: #667eea;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        transition: all 0.3s;
+    }
+
+    .avatar-upload-btn:hover {
+        transform: scale(1.1);
+        background: #667eea;
+        color: white;
+    }
+
+    .profile-stats {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 30px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    }
+
+    .stat-item {
+        text-align: center;
+        padding: 15px;
+        border-radius: 10px;
+        transition: all 0.3s;
+    }
+
+    .stat-item:hover {
+        background: #f8f9fa;
+        transform: translateY(-5px);
+    }
+
+    .stat-value {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #667eea;
+        margin-bottom: 5px;
+    }
+
+    .stat-label {
+        color: #7f8c8d;
+        font-size: 0.9rem;
+    }
+
+    .settings-card {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        margin-bottom: 30px;
+    }
+
+    .settings-header {
+        padding: 20px;
+        border-bottom: 1px solid #ecf0f1;
+        background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+    }
+
+    .settings-header h5 {
+        margin: 0;
+        color: #2c3e50;
+        font-weight: 600;
+    }
+
+    .settings-body {
+        padding: 30px;
+    }
+
+    .form-group {
+        margin-bottom: 25px;
+    }
+
+    .form-label {
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 8px;
+    }
+
+    .form-control, .form-select {
+        border: 2px solid #ecf0f1;
+        border-radius: 10px;
+        padding: 12px 15px;
+        transition: all 0.3s;
+    }
+
+    .form-control:focus, .form-select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+
+    .input-group-text {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        border-radius: 10px 0 0 10px;
+    }
+
+    .btn-save {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+    .btn-save:hover {
+        transform: translateX(5px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+    }
+
+    .btn-cancel {
+        background: #95a5a6;
+        color: white;
+        border: none;
+        padding: 12px 30px;
+        border-radius: 25px;
+        font-weight: 600;
+        transition: all 0.3s;
+    }
+
+    .btn-cancel:hover {
+        background: #7f8c8d;
+        transform: translateX(-5px);
+    }
+
+    .danger-zone {
+        background: linear-gradient(135deg, #fff5f5 0%, #ffe9e9 100%);
+        border: 2px dashed #e74c3c;
+        border-radius: 15px;
+        padding: 30px;
+        margin-top: 30px;
+    }
+
+    .danger-zone h6 {
+        color: #e74c3c;
+        font-weight: 600;
+        margin-bottom: 15px;
+    }
+
+    .btn-danger {
+        background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        border: none;
+        border-radius: 25px;
+        padding: 10px 25px;
+        transition: all 0.3s;
+    }
+
+    .btn-danger:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(231, 76, 60, 0.3);
+    }
+
+    .notification-switch {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        transition: all 0.3s;
+    }
+
+    .notification-switch:hover {
+        background: #ecf0f1;
+    }
+
+    .form-switch .form-check-input {
+        width: 50px;
+        height: 25px;
+        cursor: pointer;
+    }
+
+    .form-switch .form-check-input:checked {
+        background-color: #27ae60;
+        border-color: #27ae60;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Заголовок профиля -->
+<div class="profile-header">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <h2 class="mb-3"><i class="fas fa-user-circle me-3"></i>Мой профиль</h2>
+            <p class="mb-0 opacity-75">Управляйте вашими персональными данными и настройками</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <span class="badge bg-white text-primary p-3 rounded-pill">
+                <i class="fas fa-calendar me-2"></i>На сайте с {{ user.date_joined|date:"d.m.Y" }}
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="profile-stats">
+    <div class="row g-4">
+        <div class="col-md-3 col-6">
+            <div class="stat-item">
+                <div class="stat-value">{{ total_cases|default:"0" }}</div>
+                <div class="stat-label">Всего дел</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-item">
+                <div class="stat-value">{{ active_cases_count|default:"0" }}</div>
+                <div class="stat-label">Активных дел</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-item">
+                <div class="stat-value">{{ documents_count|default:"0" }}</div>
+                <div class="stat-label">Документов</div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6">
+            <div class="stat-item">
+                <div class="stat-value">{{ unread_messages_count|default:"0" }}</div>
+                <div class="stat-label">Сообщений</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4">
+        <!-- Аватар -->
+        <div class="settings-card">
+            <div class="settings-header">
+                <h5><i class="fas fa-camera me-2"></i>Фото профиля</h5>
+            </div>
+            <div class="settings-body text-center">
+                <div class="profile-avatar-wrapper mb-4">
+                    {% if profile.avatar %}
+                        <img src="{{ profile.avatar.url }}" alt="Avatar" class="profile-avatar">
+                    {% else %}
+                        <img src="https://ui-avatars.com/api/?name={{ user.first_name }}+{{ user.last_name }}&size=150&background=667eea&color=fff" alt="Avatar" class="profile-avatar">
+                    {% endif %}
+                    <button class="avatar-upload-btn" onclick="document.getElementById('avatarInput').click()">
+                        <i class="fas fa-camera"></i>
+                    </button>
+                </div>
+                <form id="avatarForm" method="post" enctype="multipart/form-data" action="{% url 'upload_avatar' %}">
+                    {% csrf_token %}
+                    <input type="file" id="avatarInput" name="avatar" accept="image/*" style="display: none;" onchange="document.getElementById('avatarForm').submit()">
+                </form>
+                <p class="text-muted small mb-0">
+                    <i class="fas fa-info-circle me-1"></i>
+                    Рекомендуемый размер: 150x150 пикселей
+                </p>
+            </div>
+        </div>
+
+        <!-- Настройки уведомлений -->
+        <div class="settings-card">
+            <div class="settings-header">
+                <h5><i class="fas fa-bell me-2"></i>Уведомления</h5>
+            </div>
+            <div class="settings-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="notification-switch">
+                        <span>
+                            <i class="fas fa-envelope text-primary me-2"></i>
+                            <strong>Email уведомления</strong>
+                        </span>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="email_notifications"
+                                   {% if profile.email_notifications %}checked{% endif %}>
+                        </div>
+                    </div>
+
+                    <div class="notification-switch">
+                        <span>
+                            <i class="fas fa-sms text-success me-2"></i>
+                            <strong>SMS уведомления</strong>
+                        </span>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="sms_notifications"
+                                   {% if profile.sms_notifications %}checked{% endif %}>
+                        </div>
+                    </div>
+
+                    <div class="notification-switch">
+                        <span>
+                            <i class="fas fa-comment text-warning me-2"></i>
+                            <strong>Telegram уведомления</strong>
+                        </span>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="telegram_notifications"
+                                   {% if profile.telegram_notifications %}checked{% endif %}>
+                        </div>
+                    </div>
+
+                    <button type="submit" name="save_notifications" class="btn btn-save w-100 mt-3">
+                        <i class="fas fa-save me-2"></i>Сохранить настройки
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <!-- Личная информация -->
+        <div class="settings-card">
+            <div class="settings-header">
+                <h5><i class="fas fa-user me-2"></i>Личная информация</h5>
+            </div>
+            <div class="settings-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Имя</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                    <input type="text" class="form-control" name="first_name" value="{{ user.first_name }}" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Фамилия</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-user"></i></span>
+                                    <input type="text" class="form-control" name="last_name" value="{{ user.last_name }}" required>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Email</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                                    <input type="email" class="form-control" name="email" value="{{ user.email }}" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Телефон</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-phone"></i></span>
+                                    <input type="tel" class="form-control" name="phone" value="{{ profile.phone }}"
+                                           placeholder="+7 (999) 999-99-99">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Адрес</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-map-marker-alt"></i></span>
+                            <input type="text" class="form-control" name="address" value="{{ profile.address }}"
+                                   placeholder="Ваш адрес">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">О себе</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-edit"></i></span>
+                            <textarea class="form-control" name="bio" rows="3" placeholder="Расскажите о себе...">{{ profile.bio }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="text-end">
+                        <button type="submit" name="save_profile" class="btn btn-save">
+                            <i class="fas fa-save me-2"></i>Сохранить изменения
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Безопасность -->
+        <div class="settings-card">
+            <div class="settings-header">
+                <h5><i class="fas fa-shield-alt me-2"></i>Безопасность</h5>
+            </div>
+            <div class="settings-body">
+                <form method="post" action="{% url 'change_password' %}">
+                    {% csrf_token %}
+                    <div class="form-group">
+                        <label class="form-label">Текущий пароль</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                            <input type="password" class="form-control" name="current_password" required>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Новый пароль</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-key"></i></span>
+                                    <input type="password" class="form-control" name="new_password" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label">Подтверждение</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fas fa-key"></i></span>
+                                    <input type="password" class="form-control" name="confirm_password" required>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="text-end">
+                        <button type="submit" class="btn btn-save">
+                            <i class="fas fa-sync-alt me-2"></i>Сменить пароль
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Опасная зона -->
+        <div class="danger-zone">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h6><i class="fas fa-exclamation-triangle me-2"></i>Удаление аккаунта</h6>
+                    <p class="text-muted small mb-0">После удаления аккаунта все ваши данные будут безвозвратно удалены. Это действие нельзя отменить.</p>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <button class="btn btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        <i class="fas fa-trash me-2"></i>Удалить аккаунт
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно подтверждения удаления -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Подтверждение удаления
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle me-2"></i>
+                    Это действие необратимо!
+                </div>
+                <p>Вы уверены, что хотите удалить свой аккаунт? Все ваши данные будут потеряны.</p>
+                <form method="post" action="{% url 'delete_account' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label">Введите ваш пароль для подтверждения</label>
+                        <input type="password" class="form-control" name="password" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer bg-light">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Отмена
+                </button>
+                <button type="submit" class="btn btn-danger">
+                    <i class="fas fa-trash me-2"></i>Удалить навсегда
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        // Маска для телефона
+        $('input[name="phone"]').on('input', function() {
+            var phone = $(this).val().replace(/\D/g, '');
+            if (phone.length > 0) {
+                var formatted = '';
+                if (phone.length > 0) {
+                    formatted = '+7';
+                    if (phone.length > 1) formatted += ' (' + phone.substring(1, 4);
+                    if (phone.length >= 5) formatted += ') ' + phone.substring(4, 7);
+                    if (phone.length >= 8) formatted += '-' + phone.substring(7, 9);
+                    if (phone.length >= 10) formatted += '-' + phone.substring(9, 11);
+                }
+                $(this).val(formatted);
+            }
+        });
+
+        // Проверка сложности пароля
+        $('input[name="new_password"]').on('input', function() {
+            var password = $(this).val();
+            var strength = 0;
+
+            if (password.length >= 8) strength++;
+            if (password.match(/[a-z]+/)) strength++;
+            if (password.match(/[A-Z]+/)) strength++;
+            if (password.match(/[0-9]+/)) strength++;
+            if (password.match(/[$@#&!]+/)) strength++;
+
+            var strengthText = '';
+            var strengthClass = '';
+
+            if (strength <= 2) {
+                strengthText = 'Слабый';
+                strengthClass = 'text-danger';
+            } else if (strength <= 4) {
+                strengthText = 'Средний';
+                strengthClass = 'text-warning';
+            } else {
+                strengthText = 'Сильный';
+                strengthClass = 'text-success';
+            }
+
+            $(this).parent().nextAll('.password-strength').remove();
+            $(this).parent().after('<small class="password-strength ' + strengthClass + ' d-block mt-1">Надежность: ' + strengthText + '</small>');
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,347 @@
+{% extends 'client_portal/base_cabinet.html' %}
+{% load static %}
+
+{% block title %}Мои дела{% endblock %}
+{% block page_title %}Мои дела{% endblock %}
+
+{% block extra_css %}
+<style>
+    .cases-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 20px;
+        padding: 30px;
+        color: white;
+        margin-bottom: 30px;
+    }
+
+    .filter-section {
+        background: white;
+        border-radius: 15px;
+        padding: 25px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        margin-bottom: 30px;
+    }
+
+    .status-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+
+    .status-stat {
+        background: white;
+        border-radius: 12px;
+        padding: 15px;
+        text-align: center;
+        box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+    }
+
+    .status-stat:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(102, 126, 234, 0.15);
+    }
+
+    .status-stat .count {
+        font-size: 2rem;
+        font-weight: 700;
+        color: #667eea;
+        margin-bottom: 5px;
+    }
+
+    .status-stat .label {
+        color: #7f8c8d;
+        font-size: 0.85rem;
+    }
+
+    .case-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 20px;
+    }
+
+    .case-item {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+
+    .case-item:hover {
+        transform: translateY(-10px);
+        box-shadow: 0 15px 30px rgba(102, 126, 234, 0.2);
+    }
+
+    .case-header {
+        padding: 20px;
+        background: linear-gradient(135deg, #f5f7fa 0%, #e4e8f0 100%);
+        position: relative;
+    }
+
+    .case-status-badge {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        padding: 5px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background: white;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .case-number {
+        font-size: 0.85rem;
+        color: #7f8c8d;
+        margin-bottom: 5px;
+    }
+
+    .case-title {
+        font-size: 1.2rem;
+        font-weight: 600;
+        color: #2c3e50;
+        margin-bottom: 10px;
+        padding-right: 80px;
+    }
+
+    .case-body {
+        padding: 20px;
+    }
+
+    .case-meta {
+        display: flex;
+        justify-content: space-between;
+        color: #7f8c8d;
+        font-size: 0.85rem;
+        margin-bottom: 15px;
+    }
+
+    .progress-bar {
+        height: 6px;
+        background: linear-gradient(90deg, #667eea, #764ba2);
+        border-radius: 3px;
+    }
+
+    .case-footer {
+        padding: 15px 20px;
+        border-top: 1px solid #ecf0f1;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: #f8fafc;
+    }
+
+    .responsible-info {
+        display: flex;
+        align-items: center;
+    }
+
+    .responsible-avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        margin-right: 10px;
+    }
+
+    .case-detail-btn {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 0.85rem;
+        transition: all 0.3s;
+    }
+
+    .case-detail-btn:hover {
+        transform: translateX(5px);
+        box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        background: white;
+        border-radius: 20px;
+        box-shadow: 0 5px 20px rgba(0,0,0,0.05);
+    }
+
+    .empty-state i {
+        font-size: 5rem;
+        color: #e0e0e0;
+        margin-bottom: 20px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Заголовок -->
+<div class="cases-header">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <h2 class="mb-2"><i class="fas fa-folder-open me-3"></i>Мои дела</h2>
+            <p class="mb-0 opacity-75">Всего дел: {{ total_cases|default:"0" }}</p>
+        </div>
+        <div class="col-md-4 text-md-end">
+            <button class="btn btn-light" data-bs-toggle="modal" data-bs-target="#newCaseModal">
+                <i class="fas fa-plus-circle me-2"></i>Новое дело
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Фильтры -->
+<div class="filter-section">
+    <form method="get" class="row g-3">
+        <div class="col-md-4">
+            <label class="form-label fw-semibold">
+                <i class="fas fa-filter me-2 text-primary"></i>Статус дела
+            </label>
+            <select name="status" class="form-select" onchange="this.form.submit()">
+                <option value="">Все статусы</option>
+                {% for status_code, status_name in case_statuses %}
+                    <option value="{{ status_code }}" {% if status_filter == status_code %}selected{% endif %}>
+                        {{ status_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-5">
+            <label class="form-label fw-semibold">
+                <i class="fas fa-search me-2 text-primary"></i>Поиск
+            </label>
+            <div class="input-group">
+                <input type="text" name="search" class="form-control"
+                       placeholder="Название дела, номер..." value="{{ search_query }}">
+                <button class="btn btn-primary" type="submit">
+                    <i class="fas fa-search"></i>
+                </button>
+                {% if search_query or status_filter %}
+                    <a href="{% url 'client_cases' %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-times"></i>
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+            <a href="{% url 'client_cases' %}" class="btn btn-outline-secondary w-100">
+                <i class="fas fa-redo-alt me-2"></i>Сбросить
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Статистика по статусам -->
+<div class="status-stats">
+    <div class="status-stat">
+        <div class="count">{{ total_cases|default:"0" }}</div>
+        <div class="label">Всего дел</div>
+    </div>
+    <div class="status-stat">
+        <div class="count">{{ in_progress_count|default:"0" }}</div>
+        <div class="label">В процессе</div>
+    </div>
+    <div class="status-stat">
+        <div class="count">{{ in_court_count|default:"0" }}</div>
+        <div class="label">В суде</div>
+    </div>
+    <div class="status-stat">
+        <div class="count">{{ completed_count|default:"0" }}</div>
+        <div class="label">Завершено</div>
+    </div>
+</div>
+
+<!-- Список дел -->
+{% if cases %}
+    <div class="case-grid">
+        {% for case in cases %}
+            <div class="case-item" onclick="location.href='{% url 'client_case_detail' case.id %}'">
+                <div class="case-header">
+                    <span class="case-status-badge status-{{ case.status }}">
+                        {{ case.get_status_display }}
+                    </span>
+                    <div class="case-number">№ {{ case.case_number|default:"без номера" }}</div>
+                    <div class="case-title">{{ case.title|truncatechars:50 }}</div>
+                </div>
+                <div class="case-body">
+                    <div class="case-meta">
+                        <span><i class="far fa-calendar me-1"></i>{{ case.created_at|date:"d.m.Y" }}</span>
+                        <span><i class="far fa-user me-1"></i>{{ case.responsible.get_full_name|default:"Не назначен" }}</span>
+                    </div>
+                    <p class="text-muted small mb-0">{{ case.description|truncatechars:100|default:"Описание отсутствует" }}</p>
+                </div>
+                <div class="case-footer">
+                    <div class="responsible-info">
+                        <div class="responsible-avatar">
+                            <i class="fas fa-user-tie"></i>
+                        </div>
+                        <span class="small text-muted">{{ case.responsible.get_full_name|default:"Юрист не назначен" }}</span>
+                    </div>
+                    <button class="case-detail-btn">
+                        Подробнее <i class="fas fa-arrow-right ms-2"></i>
+                    </button>
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Пагинация -->
+    {% if cases.has_other_pages %}
+        <nav class="mt-5">
+            <ul class="pagination justify-content-center">
+                {% if cases.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ cases.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                            <i class="fas fa-chevron-left"></i>
+                        </a>
+                    </li>
+                {% endif %}
+
+                {% for num in cases.paginator.page_range %}
+                    {% if cases.number == num %}
+                        <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                    {% elif num > cases.number|add:'-3' and num < cases.number|add:'3' %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">{{ num }}</a>
+                        </li>
+                    {% endif %}
+                {% endfor %}
+
+                {% if cases.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ cases.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if status_filter %}&status={{ status_filter }}{% endif %}">
+                            <i class="fas fa-chevron-right"></i>
+                        </a>
+                    </li>
+                {% endif %}
+            </ul>
+        </nav>
+    {% endif %}
+
+{% else %}
+    <!-- Empty State -->
+    <div class="empty-state">
+        <i class="fas fa-folder-open"></i>
+        <h3>Нет дел</h3>
+        <p class="text-muted mb-4">
+            {% if search_query or status_filter %}
+                По вашему запросу ничего не найдено
+            {% else %}
+                Начните с консультации с нашим юристом
+            {% endif %}
+        </p>
+        <a href="{% url 'consultation' %}" class="btn btn-primary btn-lg">
+            <i class="fas fa-calendar-check me-2"></i>Записаться на консультацию
+        </a>
+    </div>
+{% endif %}
+{% endblock %}
